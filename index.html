@@ -2,7 +2,7 @@
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Hüllenjäger</title>
+<title>Höllenjäger</title>
 <meta name="claude:search" content="Höllenjäger ist ein Retro-Shooter, in dem man einen Raumjäger in beide Richtungen über die Außenhülle großer Raumschiffe steuert, Drohnen abschießt und nach jedem Schiff ins nächste Level kommt. Räumlich schattierte Grafik mit Tastatur- und Touchsteuerung.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,6 +37,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backg
 main{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
 #pad{left:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-bottom,0px))}
 }
+#hs{position:absolute;inset:0;z-index:5;background:#0a0620f2;color:#fff;overflow:auto;padding:8px 16px;touch-action:pan-y;font-size:14px}
+#hs[hidden]{display:none}
+#hs h2{margin:4px;color:#ffd23d;font-size:18px}
+#hs input{font:16px ui-monospace,monospace;padding:6px;width:11em;user-select:text;-webkit-user-select:text}
+#hs button,#hsopen{font-size:15px;color:#fff;background:#2a2142;padding:6px 12px;margin:4px}
+#hs table{margin:4px auto;border-collapse:collapse;min-width:260px}#hs td{padding:0 8px;text-align:left}#hs td:last-child{text-align:right}#hs tr.me{color:#d6ff6b;font-weight:bold}
+#hsopen{position:absolute;top:30px;right:max(10px,env(safe-area-inset-right,0px));z-index:4}
 </style>
 <main>
 <canvas id="c" width="640" height="360" aria-label="Spielfeld"></canvas>
@@ -45,6 +52,8 @@ main{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform
 <div id="dir"><span></span><button data-k="u">▲</button><span></span><button data-k="l">◀</button><span></span><button data-k="r">▶</button><span></span><button data-k="d">▼</button></div>
 <button id="fire" data-k="f">Feuer</button>
 </div>
+<button id="hsopen">🏆 Top 10</button>
+<div id="hs" hidden><h2>Bestenliste</h2><div id="hsform"><div id="hspts"></div><input id="hsname" maxlength="12" placeholder="Dein Name" autocomplete="off"><button id="hssave">Speichern</button></div><table id="hstab"></table><button id="hsclose">Schließen</button></div>
 </main>
 <script>
 const g=document.getElementById('c').getContext('2d'),H=180,L=2400,K={};
@@ -87,7 +96,7 @@ function build(){
  walls.forEach((w,i)=>{w.gun=i%2===0;w.smoke=i%3!==2;w.cd=60+i*23%60});
  coins=[];got=0;msg=0;
  for(let x=200;x<L-160;x+=68){const y=35+rnd()*120;if(!hit(x,y,14,12))coins.push({x,y})}
- waves=3+level;spawn();
+ waves=3+level;spawn();state='enter';timer=210;
 }
 function spawn(){p={x:p&&state==='play'?p.x:L-80,y:90,v:-1.6,dir:-1,safe:90,cool:0};foes=[];ebul=[];shots=[];bits=[];cam=p.x-W+60;timer=60;state='play'}
 let escaped=false;
@@ -106,10 +115,12 @@ function step(){
  if(state==='play')coins=coins.filter(k=>{if(Math.abs(k.x-p.x)>16||Math.abs(k.y-p.y)>12)return true;got++;score+=50;if(ac){const b=880+got%5*110;[1,1.5,2,3].forEach((m,i)=>{tone('square',b*m,b*m,.16,.11,i*.055);tone('sine',b*m*2,b*m*2.02,.35,.16,i*.055)});tone('sine',220,55,.3,.3);if(got===5||got===10)[523,784,1047,1568].forEach((n,i)=>tone('sawtooth',n,n*1.01,.7,.13,.25+i*.1))}if(got===5||got===10){msg=120;foes.forEach(f=>f.s=1-got/5*.18)}return false});
  if(engine)engine.gain.value=state==='play'?Math.abs(p.v)*.03:0;
  bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.n--});bits=bits.filter(b=>b.n>0);
+ if(state==='enter'){if(--timer<0){state='play';timer=60;intro=90;beep(600,.3,'triangle')}return}
  if(state==='dead'){if(--timer<0){if(lives>0)spawn();else{state='over';if(score>best){best=score;try{localStorage.setItem('tj',best)}catch(e){}}}}return}
  if(state==='play'&&intro>0){text(`Level ${level}`,52,20,'#fff');text(ship()[0],66)}
  if(state==='clear'){
-  if(timer>160&&timer%9===0)boom(cam+Math.random()*W,30+Math.random()*130,['#fff','#ffd23d','#ff5c3d'][timer%3]);
+  if(timer<=300&&timer>160&&timer%9===0)boom(cam+Math.random()*W,30+Math.random()*130,['#fff','#ffd23d','#ff5c3d'][timer%3]);
+  if(timer===318&&ac){tone('sine',120,28,.8,.7);tone('square',70,30,.3,.2)}
   if(timer===150){tone2(60,1400,1.8);lives=Math.min(5,lives+1)}
   if(--timer<0){level++;p=null;build()}return}
  if(state!=='play')return;
@@ -139,7 +150,7 @@ function step(){
  ebul=ebul.filter(b=>b.n>0);
  shots=shots.filter(s=>s.n>0);
  if(p.safe>0)p.safe--;else if(hit(p.x,p.y,10,4))return die();
- if(p.x<70){state='clear';timer=300;score+=1000*level+(waves?0:2000);beep(1200,.6,'triangle')}
+ if(p.x<70){state='clear';timer=600;if(ac)tone('sawtooth',520,70,4.6,.1);score+=1000*level+(waves?0:2000);beep(1200,.6,'triangle')}
 }
 g.scale(2,2);
 function ball(x,y,rx,ry,a,b,c){const q=g.createRadialGradient(x-rx*.35,y-ry*.5,1,x,y,rx*1.1);q.addColorStop(0,a);q.addColorStop(.5,b);q.addColorStop(1,c);g.fillStyle=q;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
@@ -201,11 +212,12 @@ function text(s,y,size=10,c='#e8fff8'){g.font=`bold ${size}px monospace`;g.textA
 function draw(){
  R(0,0,W,H,'#0a0620');
  const c=cam||0;
- hull(c);
+ hull(c);R(0,0,W,H,'rgba(8,4,24,.45)');
  if(walls){
   g.save();g.translate(-Math.round(c),0);
   walls.forEach(block);
   walls.forEach(deco);
+  for(const w of walls){g.strokeStyle='#ff2d2d';g.lineWidth=5;g.strokeRect(w.x-2,w.y-2,w.w+4,w.h+4);g.strokeStyle=t%30<15?'#fff':'#ffee00';g.lineWidth=2;g.strokeRect(w.x-2,w.y-2,w.w+4,w.h+4)}
   for(const k of coins){const r=1+5*Math.abs(Math.cos(t*.05+k.x)),y=k.y+Math.sin(t*.08+k.x)*2;shadow(k.x,k.y,5);ball(k.x,y,11,11,'#ffe97a77','#ffd23d33','#ffd23d00');poly('#ffd23d',k.x,y-7,k.x+r,y,k.x,y+7,k.x-r,y);poly('#fff6c0',k.x,y-7,k.x,y,k.x-r,y)}
   for(const b of ebul)ball(b.x,b.y,5,3,'#fff','#ff3b5c','#ff3b5c00');
   R(50,70,20,40,t%20<10?'#d6ff6b':'#7ee0a0');
@@ -222,7 +234,11 @@ function draw(){
  if(state==='over'){text('Jäger verloren',70,20,'#ff7a63');text(`Punkte ${score}   Rekord ${best}`,100);text('Feuer: neuer Versuch',125)}
  if(state==='play'&&intro>0){text(`Level ${level}`,52,20,'#fff');text(ship()[0],66)}
  if(state==='play'&&msg>0)text(got<10?'Gegner schwächer!':'Gegner stark geschwächt!',40,11,'#ffd23d');
- if(state==='clear')finale();
+ if(state==='enter'){const k=1-Math.max(0,timer)/210,r=(1-k)*(1-k),z=1+r*3,a=Math.max(0,1-k*1.7);
+  if(a){R(0,0,W,H,`rgba(5,2,26,${a})`);for(let i=0;i<60;i++)R((i*83+t*(1+i%3))%W,(i*47)%H,1+i%2,1,`rgba(220,230,255,${a})`)}
+  g.save();g.translate(p.x-cam+r*90,p.y-r*110);g.scale(z,z);g.translate(-p.x,-p.y);sub();g.restore();
+  text('Anflug auf '+ship()[0],165,11,'#ffd23d')}
+ if(state==='clear'){if(timer>300)landing();else finale()}
 }
 function tone2(a,b,d){if(ac){tone('sawtooth',a,b,d,.12);tone('sine',a*2,b*2,d,.1)}}
 function finale(){const m=W/2;
@@ -242,15 +258,44 @@ function launch(){if(!ac)return;
  for(const f of[262,392,523])tone('sawtooth',f,f,.35,.07,1.35);
  for(const f of[349,523,698,1047])tone('sawtooth',f,f*.99,1.3,.07,1.75);
 }
-let overAt=0;
-function press(k,on){K[k]=on;if(on){sound();if(k==='f'&&(state==='start'||state==='over'&&Date.now()-overAt>800))start()}}
-addEventListener('keydown',e=>{const k=map[e.code];if(k){e.preventDefault();press(k,true)}});
+function landing(){const k=(600-timer)/300,m=W/2,glow=ship()[3],down=timer<318,sh=down&&timer>300?(t%2?3:-3):0,h=72+Math.min(1,k/.94)*16;
+ g.save();g.translate(0,sh);R(0,-4,W,H+8,'#0a0620');
+ for(let i=0;i<50;i++)R((i*83)%W,(i*29)%h,1,1,'#cfd8ff');
+ poly(ship()[1],m-14,h,m+14,h,m+W,H,m-W,H);
+ poly('#00000055',m-6,h,m+6,h,m+90,H,m-90,H);
+ for(let i=0;i<8;i++){const z=((i/8+(down?0:k*3))%1),q=z*z,y=h+q*(H-h),x=14+q*150;for(const d of[-1,1])ball(m+d*x,y,1+q*7,1+q*4,'#fff',glow,'#ffffff00');R(m-1-q*3,y,2+q*6,2+q*9,'#fff1dc')}
+ const a=14+k*k*70;poly('#96788a',m-a-8,h,m-a*.7,h-a*.8,m+a*.7,h-a*.8,m+a+8,h);poly('#05021a',m-a,h,m-a*.62,h-a*.66,m+a*.62,h-a*.66,m+a,h);
+ for(let i=-2;i<3;i++)ball(m+i*a*.24,h-a*.73,3,2,'#fff',t%20<10?glow:'#556','#00000000');
+ g.restore();
+ poly('#1b1730',0,0,34,0,12,130,0,150);poly('#1b1730',W,0,W-34,0,W-12,130,W,150);
+ poly('#2a2442',0,H,0,148,m-70,138,m+70,138,W,148,W,H);R(m-70,138,140,2,'#8b7f9e');
+ g.strokeStyle='#d6ff6b';g.lineWidth=1;g.strokeRect(m-10,80,20,20);R(m-18,90,8,1,'#d6ff6b');R(m+10,90,8,1,'#d6ff6b');
+ for(let i=0;i<6;i++){ball(m-60+i*7,150,2.5,2.5,'#fff',(t>>3)+i&2?'#5dffb0':'#345','#123');R(m+22+i*7,170-((i*5+(t>>2))%14),4,((i*5+(t>>2))%14),glow)}
+ g.font='bold 9px monospace';g.fillStyle='#d6ff6b';g.textAlign='center';
+ g.fillText(down?'AUFGESETZT':`HÖHE ${Math.round((1-Math.min(1,k/.94))*400)} m`,m,162);
+ text(down?'Gelandet!':'Landeanflug',24,13,'#fff')}
+let overAt=0,list=[];
+try{list=JSON.parse(localStorage.getItem('hj10'))||[]}catch(e){}
+const $=id=>document.getElementById(id);
+function showList(mine){const tab=$('hstab');tab.textContent='';
+ for(let i=0;i<10;i++){const e=list[i],tr=document.createElement('tr');if(e&&e===mine)tr.className='me';
+  for(const v of[i+1+'.',e?e.n:'–',e?e.p:'']){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}tab.appendChild(tr)}
+ $('hs').hidden=false;$('hsopen').hidden=true}
+function gameOver(){if(score>0&&(list.length<10||score>list[9].p)){$('hsform').hidden=false;$('hsclose').hidden=true;$('hspts').textContent=`Stark! ${score} Punkte`;showList()}}
+function save(){if($('hsform').hidden)return;const e={n:$('hsname').value.trim()||'Pilot',p:score};list.push(e);list.sort((a,b)=>b.p-a.p);list=list.slice(0,10);try{localStorage.setItem('hj10',JSON.stringify(list))}catch(x){}
+ $('hsname').blur();$('hsform').hidden=true;$('hsclose').hidden=false;showList(e)}
+$('hssave').onclick=save;
+$('hsname').onkeydown=e=>{if(e.key==='Enter')save()};
+$('hsclose').onclick=()=>{$('hs').hidden=true;$('hsopen').hidden=false;overAt=Date.now()};
+$('hsopen').onclick=()=>{if(state==='start'||state==='over'){$('hsform').hidden=true;$('hsclose').hidden=false;showList()}};
+function press(k,on){K[k]=on;if(on){sound();if(k==='f'&&$('hs').hidden!==false&&(state==='start'||state==='over'&&Date.now()-overAt>800))start()}}
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=map[e.code];if(k){e.preventDefault();press(k,true)}});
 addEventListener('keyup',e=>{const k=map[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('on');press(b.dataset.k,true)};b.onpointerup=b.onpointercancel=()=>{b.classList.remove('on');K[b.dataset.k]=false}});
 document.getElementById('c').onpointerdown=()=>{press('f',true);K.f=false};
 let last=0,acc=0;
-function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>16.6){const was=state;step();if(was!=='over'&&state==='over')overAt=Date.now();acc-=16.6}draw();requestAnimationFrame(loop)}
+function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>16.6){const was=state;step();if(was!=='over'&&state==='over'){overAt=Date.now();gameOver()}acc-=16.6}draw();$('hsopen').style.display=state==='start'||state==='over'?'':'none';requestAnimationFrame(loop)}
 fit();addEventListener('resize',fit);
 requestAnimationFrame(loop);
 </script>
