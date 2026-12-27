@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Höllenjäger</title>
 <meta name="claude:search" content="Höllenjäger ist ein Retro-Shooter, in dem man einen Raumjäger in beide Richtungen über die Außenhülle großer Raumschiffe steuert, Drohnen abschießt und nach jedem Schiff ins nächste Level kommt. Räumlich schattierte Grafik mit Tastatur- und Touchsteuerung.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,7 +26,7 @@ html,body{height:100%;overflow:hidden}
 main{position:fixed;inset:0;margin:0;padding:0;max-width:none;touch-action:none}
 main p{display:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0a0620}
-#pad{position:absolute;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:12px;margin:0;align-items:flex-end;pointer-events:none}
+#pad{position:absolute;left:max(34px,env(safe-area-inset-left,0px));right:max(34px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);margin:0;align-items:flex-end;pointer-events:none}
 #dir{grid-template-columns:repeat(3,50px);grid-auto-rows:48px;gap:2px}
 #pad button{pointer-events:auto;color:#fff;border-color:#ffffffaa;background:#0006;opacity:.55}
 #fire{width:88px;height:88px;align-self:flex-end}
@@ -37,12 +37,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backg
 main{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
 #pad{left:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-bottom,0px))}
 }
-#hs{position:absolute;inset:0;z-index:5;background:#0a0620f2;color:#fff;overflow:auto;padding:8px 16px;touch-action:pan-y;font-size:14px}
+#hs{position:absolute;inset:0;z-index:5;background:#0a0620f2;color:#fff;overflow:auto;padding:8px 16px;touch-action:pan-y;font-size:21px;line-height:1.2}
 #hs[hidden]{display:none}
-#hs h2{margin:4px;color:#ffd23d;font-size:18px}
-#hs input{font:16px ui-monospace,monospace;padding:6px;width:11em;user-select:text;-webkit-user-select:text}
-#hs button,#hsopen{font-size:15px;color:#fff;background:#2a2142;padding:6px 12px;margin:4px}
-#hs table{margin:4px auto;border-collapse:collapse;min-width:260px}#hs td{padding:0 8px;text-align:left}#hs td:last-child{text-align:right}#hs tr.me{color:#d6ff6b;font-weight:bold}
+#hs h2{margin:4px;color:#ffd23d;font-size:27px}
+#hs input{font:24px ui-monospace,monospace;padding:6px;width:11em;user-select:text;-webkit-user-select:text}
+#hs button,#hsopen{font-size:22px;color:#fff;background:#2a2142;padding:6px 12px;margin:4px}
+#hs table{margin:4px auto;border-collapse:collapse;min-width:390px}#hs td{padding:0 12px;text-align:left}#hs td:last-child{text-align:right}#hs tr.me{color:#d6ff6b;font-weight:bold}
 #hsopen{position:absolute;top:30px;right:max(10px,env(safe-area-inset-right,0px));z-index:4}
 </style>
 <main>
@@ -296,6 +296,10 @@ document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{e.preventD
 document.getElementById('c').onpointerdown=()=>{press('f',true);K.f=false};
 let last=0,acc=0;
 function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>16.6){const was=state;step();if(was!=='over'&&state==='over'){overAt=Date.now();gameOver()}acc-=16.6}draw();$('hsopen').style.display=state==='start'||state==='over'?'':'none';requestAnimationFrame(loop)}
+const inList=e=>e.target.closest&&e.target.closest('#hs,#hsopen');
+for(const n of['touchstart','touchmove','touchend'])addEventListener(n,e=>{if(!inList(e)&&e.cancelable)e.preventDefault()},{passive:false});
+for(const n of['gesturestart','gesturechange','dblclick','contextmenu','selectstart'])addEventListener(n,e=>{if(!inList(e))e.preventDefault()},{passive:false});
+addEventListener('scroll',()=>{if(document.activeElement&&document.activeElement.tagName!=='INPUT')scrollTo(0,0)});
 fit();addEventListener('resize',fit);
 requestAnimationFrame(loop);
 </script>
