@@ -49,6 +49,8 @@ main{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform
 #roll svg{width:100%;height:100%;display:block}
 #resume{position:absolute;top:30px;left:max(10px,env(safe-area-inset-left,0px));z-index:4;font-size:18px;color:#0a0620;background:#d6ff6b;border:0;padding:10px 14px}
 #resume[hidden]{display:none}
+#pause{position:absolute;top:30px;right:max(10px,env(safe-area-inset-right,0px));z-index:4;font-size:18px;color:#fff;background:#2a2142cc;border:2px solid #fff;padding:8px 14px}
+#pause[hidden]{display:none}
 </style>
 <main>
 <canvas id="c" width="640" height="360" aria-label="Spielfeld"></canvas>
@@ -59,6 +61,7 @@ main{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform
 <button id="fire" data-k="f">Feuer</button>
 </div>
 <button id="resume" hidden></button>
+<button id="pause" hidden>⏸ Pause</button>
 <button id="hsopen">🏆 Top 10</button>
 <div id="hs" hidden><h2>Bestenliste</h2><div id="hsform"><div id="hspts"></div><input id="hsname" maxlength="12" placeholder="Dein Name" autocomplete="off"><button id="hssave">Speichern</button></div><table id="hstab"></table><button id="hsclose">Schließen</button></div>
 </main>
@@ -346,6 +349,11 @@ function resume(){
 document.getElementById('resume').onclick=resume;
 addEventListener('pagehide',()=>stash());
 addEventListener('visibilitychange',()=>stash());
+let paused=false;
+function setPause(v){if(v&&state!=='play'&&state!=='enter')return;paused=v;for(const k in K)K[k]=false;if(v)stash();if(ac)v?ac.suspend():ac.resume()}
+document.getElementById('pause').onclick=()=>setPause(!paused);
+addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)setPause(!paused)});
+addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
 let overAt=0,list=[];
 try{list=JSON.parse(localStorage.getItem('hj10'))||[]}catch(e){}
 const $=id=>document.getElementById(id);
@@ -367,8 +375,8 @@ addEventListener('blur',()=>{for(const k in K)K[k]=false});
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('on');press(b.dataset.k,true)};b.onpointerup=b.onpointercancel=()=>{b.classList.remove('on');K[b.dataset.k]=false}});
 document.getElementById('c').onpointerdown=()=>{press('f',true);K.f=false};
 let last=0,acc=0;
-function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>16.6){const was=state;step();if(was!=='over'&&state==='over'){overAt=Date.now();gameOver()}acc-=16.6}draw();$('hsopen').style.display=state==='start'||state==='over'?'':'none';{const r=$('resume');r.hidden=!(saved&&(state==='start'||state==='over'));if(!r.hidden)r.textContent=`▶ Weiter: Level ${saved.level}`}requestAnimationFrame(loop)}
-const inList=e=>e.target.closest&&e.target.closest('#hs,#hsopen,#resume');
+function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>16.6){const was=state;if(!paused)step();if(was!=='over'&&state==='over'){overAt=Date.now();gameOver()}acc-=16.6}draw();if(paused){R(0,0,W,H,'#0a0620aa');text('PAUSE',92,30,'#ffd23d')}{const b=$('pause');b.hidden=!(state==='play'||state==='enter');b.textContent=paused?'▶ Weiter':'⏸ Pause'}$('hsopen').style.display=state==='start'||state==='over'?'':'none';{const r=$('resume');r.hidden=!(state==='start'||state==='over');if(!r.hidden)r.textContent=saved?`▶ Weiter: Level ${saved.level}`:'Kein Spielstand'}requestAnimationFrame(loop)}
+const inList=e=>e.target.closest&&e.target.closest('#hs,#hsopen,#resume,#pause');
 for(const n of['touchstart','touchmove','touchend'])addEventListener(n,e=>{if(!inList(e)&&e.cancelable)e.preventDefault()},{passive:false});
 for(const n of['gesturestart','gesturechange','dblclick','contextmenu','selectstart'])addEventListener(n,e=>{if(!inList(e))e.preventDefault()},{passive:false});
 addEventListener('scroll',()=>{if(document.activeElement&&document.activeElement.tagName!=='INPUT')scrollTo(0,0)});
